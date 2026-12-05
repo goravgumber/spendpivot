@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAllowedReceiptType, matchesReceiptSignature } from "./receipt-storage.js";
+import { getReceiptStorageConfig, isAllowedReceiptType, matchesReceiptSignature } from "./receipt-storage.js";
 
 test("receipt policy allows only configured MIME types with matching file signatures", () => {
   assert.equal(isAllowedReceiptType("application/pdf"), true);
@@ -14,4 +14,26 @@ test("receipt policy allows only configured MIME types with matching file signat
   assert.equal(matchesReceiptSignature("image/webp", new TextEncoder().encode("RIFFabcdWEBP")), true);
   assert.equal(matchesReceiptSignature("image/png", new TextEncoder().encode("not an image")), false);
   assert.equal(matchesReceiptSignature("text/html", new TextEncoder().encode("<script>")), false);
+});
+
+test("receipt storage config rejects a dashboard URL with an actionable error", () => {
+  assert.throws(
+    () => getReceiptStorageConfig({ SUPABASE_URL: "https://supabase.com/dashboard/project/example", SUPABASE_SERVICE_ROLE_KEY: "server-only" }),
+    { code: "RECEIPT_STORAGE_UNAVAILABLE", message: /project API URL, not a dashboard URL/ },
+  );
+});
+
+test("receipt storage config normalizes the API origin and defaults the private bucket name", () => {
+  assert.deepEqual(getReceiptStorageConfig({ SUPABASE_URL: "https://example.supabase.co/", SUPABASE_SERVICE_ROLE_KEY: "server-only" }), {
+    base: "https://example.supabase.co",
+    key: "server-only",
+    bucket: "expense-receipts",
+  });
+});
+
+test("receipt storage config requires HTTPS in production", () => {
+  assert.throws(
+    () => getReceiptStorageConfig({ SUPABASE_URL: "http://localhost:54321", SUPABASE_SERVICE_ROLE_KEY: "server-only", NODE_ENV: "production" }),
+    { code: "RECEIPT_STORAGE_UNAVAILABLE", message: /requires an HTTPS Supabase project URL/ },
+  );
 });

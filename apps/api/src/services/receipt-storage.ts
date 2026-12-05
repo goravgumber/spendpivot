@@ -1,10 +1,11 @@
 import { HttpError } from "../errors/http-error.js";
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-function storageConfig() {
-  const base = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_RECEIPTS_BUCKET ?? "expense-receipts";
+type ReceiptStorageEnvironment = Pick<NodeJS.ProcessEnv, "SUPABASE_URL" | "SUPABASE_SERVICE_ROLE_KEY" | "SUPABASE_RECEIPTS_BUCKET" | "NODE_ENV">;
+export function getReceiptStorageConfig(environment: ReceiptStorageEnvironment = process.env) {
+  const base = environment.SUPABASE_URL;
+  const key = environment.SUPABASE_SERVICE_ROLE_KEY;
+  const bucket = environment.SUPABASE_RECEIPTS_BUCKET ?? "expense-receipts";
   if (!base || !key) throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Receipt storage is not configured.");
   let projectUrl: URL;
   try {
@@ -15,7 +16,7 @@ function storageConfig() {
   if (!/^https?:$/.test(projectUrl.protocol) || projectUrl.pathname !== "/" || projectUrl.search || projectUrl.hash || ["supabase.com", "www.supabase.com"].includes(projectUrl.hostname)) {
     throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Set SUPABASE_URL to the Supabase project API URL, not a dashboard URL.");
   }
-  if (process.env.NODE_ENV === "production" && projectUrl.protocol !== "https:") {
+  if (environment.NODE_ENV === "production" && projectUrl.protocol !== "https:") {
     throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Receipt storage requires an HTTPS Supabase project URL in production.");
   }
   return { base: projectUrl.origin, key, bucket };
@@ -33,7 +34,7 @@ export function matchesReceiptSignature(type: string, bytes: Uint8Array): boolea
 }
 
 export async function uploadReceipt(storageKey: string, file: Express.Multer.File) {
-  const { base, key, bucket } = storageConfig();
+  const { base, key, bucket } = getReceiptStorageConfig();
   const result = await fetch(objectUrl(base, bucket, storageKey), { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": file.mimetype, "x-upsert": "false" }, body: new Uint8Array(file.buffer) });
   if (!result.ok) {
     const detail = await result.text().catch(() => "");
@@ -42,11 +43,11 @@ export async function uploadReceipt(storageKey: string, file: Express.Multer.Fil
   }
 }
 export async function deleteReceipt(storageKey: string) {
-  const { base, key, bucket } = storageConfig();
+  const { base, key, bucket } = getReceiptStorageConfig();
   await fetch(`${base}/storage/v1/object/${encodeURIComponent(bucket)}`, { method: "DELETE", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [storageKey] }) });
 }
 export async function createReceiptDownloadUrl(storageKey: string) {
-  const { base, key, bucket } = storageConfig();
+  const { base, key, bucket } = getReceiptStorageConfig();
   const result = await fetch(`${base}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${storageKey.split("/").map(encodeURIComponent).join("/")}`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 300 }) });
   if (!result.ok) throw new HttpError(502, "RECEIPT_DOWNLOAD_FAILED", "A secure receipt link could not be created.");
   const payload = await result.json() as { signedURL?: string };
