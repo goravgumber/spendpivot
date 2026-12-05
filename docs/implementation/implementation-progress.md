@@ -1,0 +1,28 @@
+# Implementation progress
+
+## Completed
+
+- Initialized the private Git repository with product identity and `.gitignore`.
+- Created `main`, `develop`, and `feature/database-foundation` branches and pushed `main` and `develop`.
+- Added the tenant-aware Prisma schema, Prisma 7 configuration, PostgreSQL adapter client, environment example, demo seed workflow, and initial migration SQL.
+- Added domain, database, authorization, workflow, architecture decision, and progress documentation.
+- Added an isolated PGlite test that executes the migration and checks tenant-safe relationships, manager lifecycle rules, review uniqueness, rejection remarks, and immutable edit/audit history.
+
+## In progress
+
+- Apply the prepared migration to the Supabase project after connection credentials are configured; the migration has not been applied to any cloud database.
+- Add API-level tenant isolation and authorization tests when protected Express endpoints are implemented.
+
+## Local verification
+
+- `npm test` — passed: Prisma client generation, TypeScript check, Prisma schema validation, and migration execution/integrity test in PGlite.
+- The SQL test runs against an isolated in-memory PostgreSQL-compatible engine; a Supabase compatibility check remains necessary before cloud deployment.
+
+## External dependencies
+
+- Supabase `DATABASE_URL`, `DIRECT_URL`, and private Storage settings have not been provided. No cloud migration or connection test has been run.
+- GitHub rejected branch protection configuration with HTTP 403: this private repository's plan requires upgrading to GitHub Pro or making it public. Manual settings are required to protect `main` against direct pushes, force pushes, and deletion and to require pull requests. CI status checks can be selected after CI workflows exist.
+
+## Not implemented yet
+
+Authentication and Express APIs, role-based endpoint enforcement, RLS, React/Vite frontend, realtime notification delivery, storage upload/download endpoints, CI workflows, and subscription billing are follow-on work. The authorization matrix documents required behavior; it is not evidence that API security exists yet.
