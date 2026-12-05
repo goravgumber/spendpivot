@@ -8,7 +8,7 @@ SpendPivot is a mobile-first, multi-tenant B2B expense management and approval p
 
 The repository now includes organization registration, Admin-managed teams, login and rotating sessions, tenant-scoped expense submission and review, immutable review/edit/audit history, persistent and live notifications, organization analytics, duplicate warnings, and private receipt upload/download endpoints. The web client contains responsive Admin, Manager, and Employee workflows.
 
-The application is configured for Supabase PostgreSQL and private Supabase Storage. No cloud credentials were available in this environment, so no cloud connection, migration, storage upload, or deployment is claimed as complete.
+The application is configured for Supabase PostgreSQL and private Supabase Storage. All five Prisma migrations have been applied to the configured Supabase database, and Prisma reported the schema up to date. No receipt upload or live application deployment has been performed.
 
 ## Architecture
 
@@ -45,6 +45,8 @@ npm test
 
 For a seeded demo, set a local `DEMO_PASSWORD` with at least 12 characters and run `npm run db:seed`. Seeded accounts are `admin@spendpivot.demo`, `manager@spendpivot.demo`, and `employee@spendpivot.demo`; the password is supplied only by `DEMO_PASSWORD` and is never printed. The seed is disabled in production.
 
+To populate an existing non-production organization for hands-on review, set `SPENDPIVOT_DEMO_ORG_SLUG` and `SPENDPIVOT_DEMO_CONFIRM` to the same exact organization slug, then run `npm run db:seed:workspace-demo`. This adds a demo Manager, two demo Employees, and sample expenses across pending, edited, approved, and rejected states, plus their history and notifications. The script refuses production, pre-existing demo accounts, and duplicate demo expenses; it does not reset or overwrite existing data. It prints a generated password once for the three demo accounts; change or deactivate those accounts after review.
+
 Run the API and web client in separate terminals:
 
 ```powershell
@@ -60,9 +62,9 @@ The repository includes a Railway single-service configuration in `railway.json`
 
 Configure these production variables in Railway's secret environment: `DATABASE_URL` (Supabase pooled application URL), `DIRECT_URL` (Supabase direct/session migration URL), `JWT_SECRET` (random secret of at least 32 bytes), `FRONTEND_ORIGINS` (the exact public app origin, no trailing slash), `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for private receipt storage. `SUPABASE_RECEIPTS_BUCKET` is optional and defaults to `expense-receipts`. Do not expose service credentials to Vite or commit secrets. Ensure the Supabase database is reachable before deploying; the startup migration command uses `DIRECT_URL` and does not seed data.
 
-The deployment configuration is prepared, but this workspace has not executed a production build or authentication suite against Supabase and no cloud migration or live deployment is claimed.
+The deployment configuration is prepared. All five current migrations are applied to Supabase; no live Railway deployment or receipt upload is claimed.
 
-The prepared migrations include the tenant-aware database foundation, authentication/session data, INR enforcement, independent approver validation, and reviewer-role snapshots. No cloud migration has been applied from this workspace.
+The migrations include the tenant-aware database foundation, authentication/session data, INR enforcement, independent approver validation, and reviewer-role snapshots. They were deployed without a database reset or seed operation; workspace demo records were added later at the user's request.
 
 ## Verification
 

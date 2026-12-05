@@ -9,6 +9,7 @@
     "db:validate": "prisma validate",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:workspace-demo": "tsx prisma/seed-workspace-demo.ts",
     "typecheck": "tsc --noEmit",
     "test:db": "tsx --test tests/database-integrity.test.ts",
     "test:api": "tsx --test apps/api/src/auth/token-service.test.ts apps/api/src/services/auth.service.test.ts apps/api/src/services/receipt-storage.test.ts apps/api/src/validation/auth.schemas.test.ts apps/api/src/validation/expense.schemas.test.ts apps/api/src/routes/auth.routes.test.ts apps/api/src/routes/cors.test.ts apps/api/src/routes/tenant-isolation.test.ts",
