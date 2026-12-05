@@ -18,10 +18,11 @@ router.get("/summary", async (request, response) => {
   if (range.from && range.to && range.from > range.to) throw new HttpError(400, "INVALID_DATE_RANGE", "The start date must be before the end date.");
   const organizationId = request.auth!.organizationId;
   const organization = await getPrismaClient().organization.findUniqueOrThrow({ where: { id: organizationId }, select: { timeZone: true } });
-  const todayStart = zonedStartOfDate(new Date(), organization.timeZone);
-  const todayEnd = zonedStartOfDate(new Date(todayStart.getTime() + 36 * 60 * 60 * 1000), organization.timeZone);
-  const rangeStart = range.from ? zonedStartOfDate(range.from, organization.timeZone) : undefined;
-  const rangeEnd = range.to ? zonedStartOfDate(new Date(Date.UTC(range.to.getUTCFullYear(), range.to.getUTCMonth(), range.to.getUTCDate() + 1)), organization.timeZone) : undefined;
+  const todayLocalDate = calendarDateInZone(new Date(), organization.timeZone);
+  const todayStart = zonedStartOfDate(todayLocalDate, organization.timeZone);
+  const todayEnd = zonedStartOfDate(addCalendarDays(todayLocalDate, 1), organization.timeZone);
+  const rangeStart = range.from ? zonedStartOfDate(calendarDateFromInput(range.from), organization.timeZone) : undefined;
+  const rangeEnd = range.to ? zonedStartOfDate(addCalendarDays(calendarDateFromInput(range.to), 1), organization.timeZone) : undefined;
   const where = {
     organizationId,
     ...(rangeStart || rangeEnd ? { submittedAt: { ...(rangeStart ? { gte: rangeStart } : {}), ...(rangeEnd ? { lt: rangeEnd } : {}) } } : {}),
@@ -64,9 +65,21 @@ router.get("/summary", async (request, response) => {
     categoryDistribution: categoryGroups.map((row) => ({ categoryId: row.categoryId, category: categoryNames.get(row.categoryId) ?? "Unknown", count: row._count._all, amount: row._sum.amount?.toString() ?? "0.00" })),
   });
 });
-function zonedStartOfDate(date: Date, timeZone: string): Date {
-  const year = date.getUTCFullYear(); const month = date.getUTCMonth(); const day = date.getUTCDate();
-  const midnightUtc = Date.UTC(year, month, day);
+interface CalendarDate { year: number; month: number; day: number }
+function calendarDateFromInput(date: Date): CalendarDate {
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+}
+function calendarDateInZone(date: Date, timeZone: string): CalendarDate {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value);
+  return { year: part("year"), month: part("month"), day: part("day") };
+}
+function addCalendarDays(date: CalendarDate, days: number): CalendarDate {
+  const next = new Date(Date.UTC(date.year, date.month - 1, date.day + days));
+  return calendarDateFromInput(next);
+}
+function zonedStartOfDate(date: CalendarDate, timeZone: string): Date {
+  const midnightUtc = Date.UTC(date.year, date.month - 1, date.day);
   let candidate = midnightUtc;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const localParts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(candidate));

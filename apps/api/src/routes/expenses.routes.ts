@@ -132,13 +132,22 @@ router.post("/:id/review", requireCsrf, async (request, response) => {
   const { userId, organizationId, role } = request.auth!;
   if (role === "EMPLOYEE") throw new HttpError(403, "FORBIDDEN", "Only assigned managers and organization Admins may review expenses.");
   const prisma = getPrismaClient();
-  const existing = await prisma.expense.findFirst({ where: { id: z.string().uuid().parse(request.params.id), organizationId }, select: { id: true, submitterId: true, approverId: true, status: true, version: true, merchant: true } });
-  if (!existing) throw new HttpError(404, "NOT_FOUND", "The requested expense was not found.");
-  if (existing.submitterId === userId) throw new HttpError(403, "SELF_APPROVAL", "You cannot review your own expense.");
-  if (role !== "ADMIN" && existing.approverId !== userId) throw new HttpError(403, "NOT_ASSIGNED", "This expense is not assigned to you.");
-  if (!["PENDING_APPROVAL", "EDITED"].includes(existing.status)) throw new HttpError(409, "ALREADY_DECIDED", "This expense already has a final decision.");
-  if (existing.version !== input.expectedVersion) throw new HttpError(409, "VERSION_CONFLICT", "This expense changed. Reload it before reviewing.");
+  const expenseId = z.string().uuid().parse(request.params.id);
   const updated = await prisma.$transaction(async (tx) => {
+    // Manager reassignment and review both lock the tenant row. This makes the
+    // current manager check and decision atomic with respect to reassignment.
+    await tx.$queryRaw`SELECT "id" FROM "Organization" WHERE "id" = ${organizationId}::uuid FOR UPDATE`;
+    const existing = await tx.expense.findFirst({ where: { id: expenseId, organizationId }, select: {
+      id: true, submitterId: true, approverId: true, status: true, version: true, merchant: true,
+      submitter: { select: { role: true, managerId: true } },
+    } });
+    if (!existing) throw new HttpError(404, "NOT_FOUND", "The requested expense was not found.");
+    if (existing.submitterId === userId) throw new HttpError(403, "SELF_APPROVAL", "You cannot review your own expense.");
+    if (role === "MANAGER" && (existing.approverId !== userId || existing.submitter.role !== "EMPLOYEE" || existing.submitter.managerId !== userId)) {
+      throw new HttpError(403, "NOT_ASSIGNED", "Only the employee's current assigned manager may review this expense.");
+    }
+    if (!["PENDING_APPROVAL", "EDITED"].includes(existing.status)) throw new HttpError(409, "ALREADY_DECIDED", "This expense already has a final decision.");
+    if (existing.version !== input.expectedVersion) throw new HttpError(409, "VERSION_CONFLICT", "This expense changed. Reload it before reviewing.");
     const claimed = await tx.expense.updateMany({ where: { id: existing.id, organizationId, version: input.expectedVersion, status: { in: ["PENDING_APPROVAL", "EDITED"] }, ...(role === "ADMIN" ? {} : { approverId: userId }), submitterId: { not: userId } }, data: { status: input.decision, version: { increment: 1 }, updatedAt: new Date() } });
     if (!claimed.count) throw new HttpError(409, "ALREADY_DECIDED", "This expense changed or already has a final decision.");
     await tx.expenseReview.create({ data: { organizationId, expenseId: existing.id, reviewerId: userId, reviewerRole: role, expenseVersion: input.expectedVersion, decision: input.decision, remarks: input.remarks } });
