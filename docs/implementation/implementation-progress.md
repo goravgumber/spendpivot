@@ -2,25 +2,26 @@
 
 ## Implemented
 
-- SpendPivot product identity and multi-tenant PostgreSQL/Prisma foundation.
-- Registration of an Organization and its first Admin, login, HttpOnly access/refresh cookies, rotating sessions, logout, password changes, and tenant-scoped Admin team management.
-- Tenant and actor-scoped expense submission, editing, approval, duplicate warnings, immutable review/edit/audit records, notifications, analytics, and private receipt endpoints.
-- React workflows for Admin, Manager, and Employee roles, with a responsive Vite client.
-- Exact local CORS allowlist, unauthenticated session handling, accessible password reveal controls, and SVG favicon.
-- Railway single-service build and startup configuration for same-origin Express static frontend, REST API, and Socket.IO. Startup deploys pending migrations and does not seed.
+- SpendPivot product identity and multi-tenant Prisma/PostgreSQL foundation.
+- Organization Admin registration, cookie-backed authentication, rotating sessions, Admin-managed teams, and tenant-scoped expense submission, edits, approvals, duplicate warnings, review/edit history, notifications, analytics, and private receipt endpoints.
+- Responsive Admin, Manager, and Employee workflows in the React/Vite client.
+- Exact local CORS origins, readable CSRF cookie handling, controlled password visibility, and SVG favicon.
+- Railway single-service build and startup configuration for same-origin Express static frontend, REST API, and Socket.IO.
+- Focused security fixes for current-manager approval authorization, receipt upload versus decision races, and local-time analytics bounds. Independent second-pass review confirmed these corrections, including the shared Organization-then-Expense lock order.
+- Targeted non-production workspace demo seed. At the user's request, Advaiya has a demo Manager, two Employees, and five expenses across pending, edited, approved, and rejected states, plus related history, notifications, and audit events.
 
-## Verification completed locally
+## Verification evidence
 
-- `npm run db:generate` and `npm run db:validate` pass.
-- `npm run typecheck`, `npm run test:api`, `npm run test:db`, `npm run build:web`, and `npm run build:api` pass.
-- API tests include successful organization/Admin registration, authenticated `/auth/me`, duplicate registration rejection, cookie session behavior, and accepted/rejected CORS origins.
-- A production Express smoke check returned 200 for `/login`, `/register`, `/favicon.svg`, and `/api/v1/health/live`.
+- `npm run db:generate`, `npm run db:validate`, `npm run typecheck`, `npm run test:api`, `npm run test:db`, `npm run build:web`, and `npm run build:api` passed before the latest CSRF/security changes. The user asked to perform testing themselves, so the suite has not been rerun after those changes.
+- The configured Supabase database has all five Prisma migrations applied; `prisma migrate status` reported it up to date.
+- A read-only database query confirmed Advaiya now has one Admin, one Manager, two Employees, and five demo expenses (two pending, one edited, one approved, one rejected).
+- Both local servers are running on port 5173 (web) and port 4000 (API). Browser verification remains with the user.
+- A focused independent security review found three issues; fixes were made and its second pass confirmed those specific issues are resolved. This was not a broad audit of the entire codebase or storage configuration.
+
+## Remaining work
+
+- The user should verify the seeded workflows in the browser and run the test suite when ready.
+- No live Railway deployment or receipt upload has been performed; private Storage credentials/bucket and Railway configuration must be reviewed before release.
+- The PR for the hardening and demo-seed follow-up is being prepared from the merged MVP baseline.
 - Vite reports a large JavaScript bundle warning; code splitting remains a performance follow-up.
-
-## Deployment status and remaining work
-
-- No Supabase credentials were available here. No cloud migration, cloud connection check, Storage upload, or live deployment has been performed.
-- Railway variables are documented in the root README. Configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `FRONTEND_ORIGINS`, and private Storage credentials before deployment.
-- Confirm the actual Supabase migration history before first deployment; do not reset the database. `npm start` runs additive Prisma migrations before binding the server.
-- Detailed independent security review is deferred while the user is prioritizing speed. Security-sensitive approval and receipt behavior should receive that review before production sign-off.
 - Protect `main` and require CI checks through GitHub settings; repository plan restrictions previously prevented branch-protection setup from this workspace.

@@ -1,6 +1,6 @@
 # Authorization matrix
 
-This matrix is the policy target for protected APIs. The database foundation alone does not implement the API layer. All decisions must use the authenticated user's stored role and organization; request parameters cannot grant roles or change tenant scope.
+This matrix describes the authorization enforced by the current Express API. Protected routes derive a user's role and organization from the verified database-backed session; request parameters cannot grant roles or change tenant scope.
 
 | Action | Admin | Manager | Employee |
 |---|---|---|---|
@@ -16,7 +16,7 @@ This matrix is the policy target for protected APIs. The database foundation alo
 | Download receipt | Only after scoped parent expense authorization | Only after assigned-employee authorization | Own expense only |
 | View audit history | Own organization | No by default | No |
 
-Implementation requirements:
+Enforcement details:
 
 - Resolve `organizationId`, `userId`, and role from a verified server-side session/token and database user record.
 - Add organization scope to every Prisma query and mutation. For employees, also scope expenses by `submitterId`; for managers, scope by captured approver and assigned employee relationship.
@@ -27,4 +27,4 @@ Implementation requirements:
 - Deactivate users rather than delete them. Restrict access immediately while retaining historical expense/review/audit references.
 - Restrict audit writes to append operations; production application credentials must not have update/delete privileges.
 
-Tenant isolation tests must cover cross-organization reads/mutations, cross-organization manager assignment and approval, forged organization parameters, employee-to-employee access, notification inboxes, and organization dashboard aggregates.
+Tenant-isolation tests cover cross-organization reads/mutations, cross-organization manager assignment and approval, forged organization parameters, employee-to-employee access, notification inboxes, and organization dashboard aggregates.
