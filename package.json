@@ -1,0 +1,41 @@
+{
+  "name": "spendpivot",
+  "version": "0.1.0",
+  "description": "**Submit. Review. Stay in control.**",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run db:generate && npm run typecheck && npm run db:validate && npm run test:db",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test:db": "tsx --test tests/database-integrity.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goravgumber/spendpivot.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/goravgumber/spendpivot/issues"
+  },
+  "homepage": "https://github.com/goravgumber/spendpivot#readme",
+  "private": true,
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.4.3",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1"
+  }
+}

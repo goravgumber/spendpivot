@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+}
+
+enum ExpenseStatus {
+  PENDING_APPROVAL
+  EDITED
+  APPROVED
+  REJECTED
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  EXPENSE_SUBMITTED
+  EXPENSE_EDITED
+  EXPENSE_APPROVED
+  EXPENSE_REJECTED
+  MANAGER_ASSIGNED
+}
+
+model Organization {
+  id         String             @id @default(uuid()) @db.Uuid
+  name       String             @db.VarChar(160)
+  slug       String             @unique @db.VarChar(80)
+  status     OrganizationStatus @default(ACTIVE)
+  createdAt  DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime           @updatedAt @db.Timestamptz(6)
+  users      User[]
+  categories ExpenseCategory[]
+  expenses   Expense[]
+  reviews    ExpenseReview[]
+  edits      ExpenseEditHistory[]
+  attachments ExpenseAttachment[]
+  notifications Notification[]
+  auditLogs  AuditLog[]
+}
+
+model User {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  email          String       @db.VarChar(320)
+  displayName    String       @db.VarChar(160)
+  role           UserRole
+  status         UserStatus   @default(INVITED)
+  managerId      String?      @db.Uuid
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+  deactivatedAt  DateTime?    @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  manager        User?        @relation("OrganizationManager", fields: [organizationId, managerId], references: [organizationId, id], onDelete: Restrict)
+  directReports  User[]       @relation("OrganizationManager")
+  submittedExpenses Expense[] @relation("ExpenseSubmitter")
+  assignedApprovals Expense[] @relation("ExpenseApprover")
+  reviews        ExpenseReview[]
+  edits          ExpenseEditHistory[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, email])
+  @@index([organizationId, role, status])
+  @@index([organizationId, managerId, status])
+}
+
+model ExpenseCategory {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String       @db.VarChar(100)
+  slug           String       @db.VarChar(100)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  expenses       Expense[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, slug])
+  @@index([organizationId, isActive, name])
+}
+
+model Expense {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  submitterId    String        @db.Uuid
+  approverId     String        @db.Uuid
+  categoryId     String        @db.Uuid
+  merchant       String        @db.VarChar(160)
+  description    String        @db.VarChar(2000)
+  amount         Decimal       @db.Decimal(18, 2)
+  currency       String        @db.Char(3)
+  expenseDate    DateTime      @db.Date
+  status         ExpenseStatus @default(PENDING_APPROVAL)
+  version        Int           @default(1)
+  editRevision   Int           @default(0)
+  submittedAt    DateTime      @default(now()) @db.Timestamptz(6)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  submitter      User          @relation("ExpenseSubmitter", fields: [organizationId, submitterId], references: [organizationId, id], onDelete: Restrict)
+  approver       User          @relation("ExpenseApprover", fields: [organizationId, approverId], references: [organizationId, id], onDelete: Restrict)
+  category       ExpenseCategory @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: Restrict)
+  reviews        ExpenseReview[]
+  editHistory    ExpenseEditHistory[]
+  attachments    ExpenseAttachment[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, status, submittedAt])
+  @@index([organizationId, submitterId, createdAt])
+  @@index([organizationId, approverId, status, submittedAt])
+  @@index([organizationId, categoryId, expenseDate])
+}
+
+model ExpenseReview {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  expenseId      String         @db.Uuid
+  reviewerId     String         @db.Uuid
+  expenseVersion Int
+  decision       ReviewDecision
+  remarks        String?        @db.VarChar(2000)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  expense        Expense        @relation(fields: [organizationId, expenseId], references: [organizationId, id], onDelete: Restrict)
+  reviewer       User           @relation(fields: [organizationId, reviewerId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, expenseId, expenseVersion])
+  @@index([organizationId, reviewerId, createdAt])
+}
+
+model ExpenseEditHistory {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  expenseId      String       @db.Uuid
+  editorId       String       @db.Uuid
+  revision       Int
+  before         Json
+  after          Json
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  expense        Expense      @relation(fields: [organizationId, expenseId], references: [organizationId, id], onDelete: Restrict)
+  editor         User         @relation(fields: [organizationId, editorId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, expenseId, revision])
+  @@index([organizationId, expenseId, createdAt])
+}
+
+model ExpenseAttachment {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  expenseId      String       @db.Uuid
+  storageKey     String       @db.VarChar(512)
+  originalName   String       @db.VarChar(255)
+  contentType    String       @db.VarChar(127)
+  sizeBytes      BigInt
+  uploadedAt     DateTime     @default(now()) @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  expense        Expense      @relation(fields: [organizationId, expenseId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, storageKey])
+  @@index([organizationId, expenseId, uploadedAt])
+}
+
+model Notification {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  recipientId    String           @db.Uuid
+  type           NotificationType
+  title          String           @db.VarChar(160)
+  body           String           @db.VarChar(1000)
+  resourceType   String?          @db.VarChar(60)
+  resourceId     String?          @db.Uuid
+  readAt         DateTime?        @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(6)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  recipient      User             @relation(fields: [organizationId, recipientId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, recipientId, readAt, createdAt])
+}
+
+model AuditLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  actorId        String?      @db.Uuid
+  action         String       @db.VarChar(100)
+  entityType     String       @db.VarChar(80)
+  entityId       String?      @db.Uuid
+  metadata       Json         @default("{}")
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor          User?        @relation(fields: [organizationId, actorId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, entityId, createdAt])
+  @@index([organizationId, actorId, createdAt])
+}
