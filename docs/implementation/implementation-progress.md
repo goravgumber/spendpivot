@@ -15,6 +15,13 @@
 - Implement Supabase authentication, protected API routes, and application-level tenant isolation, then add the required cross-tenant API tests.
 - Apply the prepared migration to the Supabase project after connection credentials are configured; the migration has not been applied to any cloud database.
 
+## Product backlog
+
+- Added [product backlog and acceptance criteria](../product/product-backlog.md) for all requested Priority A, B, and C features.
+- Next MVP implementation order: approval security; duplicate warnings; approval/revision history UI; Admin analytics; private receipt upload/preview.
+- Security-sensitive approval and receipt work must receive independent review before being marked complete.
+- Priority B work waits until the core expense workflow is complete. Priority C ideas remain documented only; no billing, OCR, integrations, reminders, or advanced policy engine is in progress.
+
 ## Local verification
 
 - `npm test` — passed: Prisma client generation, TypeScript check, Prisma schema validation, and migration execution/integrity test in PGlite.

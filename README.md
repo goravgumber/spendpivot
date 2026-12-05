@@ -58,4 +58,5 @@ The API liveness endpoint is `http://127.0.0.1:4000/api/v1/health/live`. Readine
 - [Architecture decisions and alternatives](docs/architecture/architecture-decisions.md)
 - [Authorization matrix](docs/security/authorization-matrix.md)
 - [Expense lifecycle](docs/workflows/expense-lifecycle.md)
+- [Product backlog and MVP acceptance criteria](docs/product/product-backlog.md)
 - [Implementation progress and known blockers](docs/implementation/implementation-progress.md)
