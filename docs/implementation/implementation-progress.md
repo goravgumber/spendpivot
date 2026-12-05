@@ -7,15 +7,20 @@
 - Added the tenant-aware Prisma schema, Prisma 7 configuration, PostgreSQL adapter client, environment example, demo seed workflow, and initial migration SQL.
 - Added domain, database, authorization, workflow, architecture decision, and progress documentation.
 - Added an isolated PGlite test that executes the migration and checks tenant-safe relationships, manager lifecycle rules, review uniqueness, rejection remarks, and immutable edit/audit history.
+- Added a Vite/React web shell with Tailwind, Router, and TanStack Query, plus an Express API with helmet and live/readiness endpoints.
+- Configured npm workspaces and verified the web client production build and API health behavior without database credentials.
 
 ## In progress
 
+- Implement Supabase authentication, protected API routes, and application-level tenant isolation, then add the required cross-tenant API tests.
 - Apply the prepared migration to the Supabase project after connection credentials are configured; the migration has not been applied to any cloud database.
-- Add API-level tenant isolation and authorization tests when protected Express endpoints are implemented.
 
 ## Local verification
 
 - `npm test` — passed: Prisma client generation, TypeScript check, Prisma schema validation, and migration execution/integrity test in PGlite.
+- `npm run build:web` — passed: Vite production bundle and TypeScript project build.
+- API health check — verified liveness returns 200 and database readiness returns 503 when credentials are absent.
+- `npm audit` — passed with 0 vulnerabilities after pinning Prisma CLI's `effect` dependency to patched 3.22.1.
 - The SQL test runs against an isolated in-memory PostgreSQL-compatible engine; a Supabase compatibility check remains necessary before cloud deployment.
 
 ## External dependencies
@@ -25,4 +30,4 @@
 
 ## Not implemented yet
 
-Authentication and Express APIs, role-based endpoint enforcement, RLS, React/Vite frontend, realtime notification delivery, storage upload/download endpoints, CI workflows, and subscription billing are follow-on work. The authorization matrix documents required behavior; it is not evidence that API security exists yet.
+Authentication, role-based endpoint enforcement, RLS, expense workflows, realtime notification delivery, storage upload/download endpoints, CI workflows, and subscription billing are follow-on work. The authorization matrix documents required behavior; it is not evidence that API security exists yet.

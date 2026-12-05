@@ -6,12 +6,12 @@ SpendPivot is a multi-tenant B2B SaaS expense management and approval platform. 
 
 ## Product status
 
-The project is being initialized. The database foundation defines tenant-aware organization, user, expense, category, review, edit-history, attachment, notification, and audit entities. Authentication and application APIs are follow-on slices.
+The initial database foundation and web/API shells are in place. Authentication, protected expense APIs, approvals, and notification delivery are follow-on slices.
 
 ## Architecture direction
 
-- React, Vite, TypeScript for the web client (planned).
-- Node.js, Express, TypeScript modular monolith for APIs (planned).
+- React, Vite, TypeScript for the web client.
+- Node.js, Express, TypeScript modular monolith for APIs.
 - Supabase-managed PostgreSQL with Prisma for relational data.
 - Private Supabase object storage for receipts.
 - Socket.IO for real-time notification delivery (planned); persisted PostgreSQL notifications remain the source of truth.
@@ -37,9 +37,17 @@ Requirements: Node.js 20.19+ and npm. Copy `.env.example` to `.env` and provide 
 npm install
 npm run db:generate
 npm run db:validate
-npm run db:generate
 npm run db:seed
 ```
+
+Start the API and web client in separate terminals:
+
+```powershell
+npm run dev:api
+npm run dev:web
+```
+
+The API liveness endpoint is `http://127.0.0.1:4000/api/v1/health/live`. Readiness checks PostgreSQL and returns `503` until `DATABASE_URL` points to an available database. The Vite development server proxies `/api` to the API.
 
 `npm test` generates the Prisma client, checks TypeScript and Prisma schema validity, and executes database integrity tests against an isolated in-memory PostgreSQL-compatible engine. The `test:db` checks do not require cloud credentials. The seed command creates a demo organization, a demo Admin profile, and default categories. It does not create authentication credentials. Do not expose Supabase service-role credentials to the browser.
 

@@ -16,7 +16,7 @@
 
 ## ADR-003: Prisma ORM for schema and access
 
-**Decision:** Prisma defines models, generated types, and versioned SQL migrations. PostgreSQL remains authoritative for relational constraints. Raw SQL is retained for database checks/triggers not expressible in the Prisma schema.
+**Decision:** Prisma defines models, generated types, and versioned SQL migrations. PostgreSQL remains authoritative for relational constraints. Raw SQL is retained for database checks/triggers not expressible in the Prisma schema. The current dependency tree overrides Prisma CLI's pinned `effect` dependency to patched version 3.22.1; remove this override when the Prisma release updates its pin.
 
 **Alternative:** Handwritten SQL gives full control but increases repetitive mapping and typing work. Prisma is appropriate for the TypeScript modular monolith; migrations remain reviewable SQL. Prisma ORM 7 uses a root `prisma.config.ts` and driver adapters.
 
