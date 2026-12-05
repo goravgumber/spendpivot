@@ -23,7 +23,7 @@ Only the expense owner may edit an undecided expense. The server requires the cl
 
 ## Review
 
-The captured approver can review an expense assigned to them. An organization Admin can review any expense in that organization. A reviewer must pass role, tenant, assignment, state, and version checks. A unique review per expense version prevents duplicate decisions. Rejections require non-empty remarks. Approval/rejection, review row, audit record, and durable notifications commit together.
+The captured approver can review an expense assigned to them. A Manager must be the submitter's assigned manager. An organization Admin can review any expense in that organization except their own submission. No user may approve their own expense. An expense submitted by a Manager or Admin must be assigned to an independent eligible reviewer; if the organization has no such reviewer, explain the requirement and do not permit an unreviewable submission. A reviewer must pass role, tenant, assignment, state, and version checks. A unique review per expense version prevents duplicate decisions. Rejections require non-empty remarks. Approval/rejection, immutable review row, audit record, and durable notifications commit together.
 
 ## Terminal outcomes
 
