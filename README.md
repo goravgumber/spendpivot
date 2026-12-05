@@ -8,7 +8,7 @@ SpendPivot is a mobile-first, multi-tenant B2B expense management and approval p
 
 The repository now includes organization registration, Admin-managed teams, login and rotating sessions, tenant-scoped expense submission and review, immutable review/edit/audit history, persistent and live notifications, organization analytics, duplicate warnings, and private receipt upload/download endpoints. The web client contains responsive Admin, Manager, and Employee workflows.
 
-The application is configured for Supabase PostgreSQL and private Supabase Storage. No cloud credentials were available in this environment, so no cloud connection, migration, storage upload, or deployment is claimed as complete.
+The application is configured for Supabase PostgreSQL and private Supabase Storage. All five prepared Prisma migrations have been applied to the configured Supabase database and Prisma reports the schema is up to date. No Storage upload or live application deployment has been performed.
 
 ## Architecture
 
@@ -62,7 +62,7 @@ Configure these production variables in Railway's secret environment: `DATABASE_
 
 The deployment configuration is prepared, but this workspace has not executed a production build or authentication suite against Supabase and no cloud migration or live deployment is claimed.
 
-The prepared migrations include the tenant-aware database foundation, authentication/session data, INR enforcement, independent approver validation, and reviewer-role snapshots. No cloud migration has been applied from this workspace.
+The migrations include the tenant-aware database foundation, authentication/session data, INR enforcement, independent approver validation, and reviewer-role snapshots. They were deployed without resetting the database or running seed data.
 
 ## Verification
 
