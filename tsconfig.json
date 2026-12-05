@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["prisma.config.ts", "prisma/**/*.ts", "src/**/*.ts", "tests/**/*.ts"]
+  "include": ["prisma.config.ts", "prisma/**/*.ts", "src/**/*.ts", "apps/api/src/**/*.ts", "tests/**/*.ts"]
 }
