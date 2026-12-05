@@ -6,7 +6,19 @@ function storageConfig() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const bucket = process.env.SUPABASE_RECEIPTS_BUCKET ?? "expense-receipts";
   if (!base || !key) throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Receipt storage is not configured.");
-  return { base: base.replace(/\/$/, ""), key, bucket };
+  let projectUrl: URL;
+  try {
+    projectUrl = new URL(base);
+  } catch {
+    throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Set SUPABASE_URL to the Supabase project API URL.");
+  }
+  if (!/^https?:$/.test(projectUrl.protocol) || projectUrl.pathname !== "/" || projectUrl.search || projectUrl.hash || ["supabase.com", "www.supabase.com"].includes(projectUrl.hostname)) {
+    throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Set SUPABASE_URL to the Supabase project API URL, not a dashboard URL.");
+  }
+  if (process.env.NODE_ENV === "production" && projectUrl.protocol !== "https:") {
+    throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Receipt storage requires an HTTPS Supabase project URL in production.");
+  }
+  return { base: projectUrl.origin, key, bucket };
 }
 function objectUrl(base: string, bucket: string, storageKey: string) {
   return `${base}/storage/v1/object/${encodeURIComponent(bucket)}/${storageKey.split("/").map(encodeURIComponent).join("/")}`;

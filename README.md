@@ -8,7 +8,7 @@ SpendPivot is a mobile-first, multi-tenant B2B expense management and approval p
 
 The repository now includes organization registration, Admin-managed teams, login and rotating sessions, tenant-scoped expense submission and review, immutable review/edit/audit history, persistent and live notifications, organization analytics, duplicate warnings, and private receipt upload/download endpoints. The web client contains responsive Admin, Manager, and Employee workflows.
 
-The application is configured for Supabase PostgreSQL and private Supabase Storage. All five Prisma migrations have been applied to the configured Supabase database, and Prisma reported the schema up to date. No receipt upload or live application deployment has been performed.
+The application is configured for Supabase PostgreSQL and private Supabase Storage. All five Prisma migrations have been applied to the configured Supabase database, and Prisma reported the schema up to date. The private `expense-receipts` bucket is provisioned with a 10 MB limit and PDF/JPEG/PNG/WebP restrictions. The receipt upload flow has not been exercised, and no live application deployment has been performed.
 
 ## Architecture
 
@@ -41,7 +41,7 @@ npm run db:validate
 npm test
 ```
 
-`DATABASE_URL` is the pooled application connection. `DIRECT_URL` is used by Prisma migration commands. Configure a private Storage bucket named by `SUPABASE_RECEIPTS_BUCKET` (default `expense-receipts`) and a server-only `SUPABASE_SERVICE_ROLE_KEY` before enabling receipt uploads.
+`DATABASE_URL` is the pooled application connection. `DIRECT_URL` is used by Prisma migration commands. `SUPABASE_URL` must be the project API root (for example, `https://<project-ref>.supabase.co`), not the Supabase dashboard URL. Configure a private Storage bucket named by `SUPABASE_RECEIPTS_BUCKET` (default `expense-receipts`) and a server-only `SUPABASE_SERVICE_ROLE_KEY` before enabling receipt uploads. Never expose the service-role key to the web client.
 
 For a seeded demo, set a local `DEMO_PASSWORD` with at least 12 characters and run `npm run db:seed`. Seeded accounts are `admin@spendpivot.demo`, `manager@spendpivot.demo`, and `employee@spendpivot.demo`; the password is supplied only by `DEMO_PASSWORD` and is never printed. The seed is disabled in production.
 
