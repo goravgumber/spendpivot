@@ -1,40 +1,26 @@
 # Implementation progress
 
-## Completed
+## Implemented
 
-- Initialized the private Git repository with product identity and `.gitignore`.
-- Created `main`, `develop`, and `feature/database-foundation` branches and pushed `main` and `develop`.
-- Added the tenant-aware Prisma schema, Prisma 7 configuration, PostgreSQL adapter client, environment example, demo seed workflow, and initial migration SQL.
-- Added domain, database, authorization, workflow, architecture decision, and progress documentation.
-- Added an isolated PGlite test that executes the migration and checks tenant-safe relationships, manager lifecycle rules, review uniqueness, rejection remarks, and immutable edit/audit history.
-- Added a Vite/React web shell with Tailwind, Router, and TanStack Query, plus an Express API with helmet and live/readiness endpoints.
-- Configured npm workspaces and verified the web client production build and API health behavior without database credentials.
+- SpendPivot product identity and multi-tenant PostgreSQL/Prisma foundation.
+- Registration of an Organization and its first Admin, login, HttpOnly access/refresh cookies, rotating sessions, logout, password changes, and tenant-scoped Admin team management.
+- Tenant and actor-scoped expense submission, editing, approval, duplicate warnings, immutable review/edit/audit records, notifications, analytics, and private receipt endpoints.
+- React workflows for Admin, Manager, and Employee roles, with a responsive Vite client.
+- Exact local CORS allowlist, unauthenticated session handling, accessible password reveal controls, and SVG favicon.
+- Railway single-service build and startup configuration for same-origin Express static frontend, REST API, and Socket.IO. Startup deploys pending migrations and does not seed.
 
-## In progress
+## Verification completed locally
 
-- Implement Supabase authentication, protected API routes, and application-level tenant isolation, then add the required cross-tenant API tests.
-- Apply the prepared migration to the Supabase project after connection credentials are configured; the migration has not been applied to any cloud database.
+- `npm run db:generate` and `npm run db:validate` pass.
+- `npm run typecheck`, `npm run test:api`, `npm run test:db`, `npm run build:web`, and `npm run build:api` pass.
+- API tests include successful organization/Admin registration, authenticated `/auth/me`, duplicate registration rejection, cookie session behavior, and accepted/rejected CORS origins.
+- A production Express smoke check returned 200 for `/login`, `/register`, `/favicon.svg`, and `/api/v1/health/live`.
+- Vite reports a large JavaScript bundle warning; code splitting remains a performance follow-up.
 
-## Product backlog
+## Deployment status and remaining work
 
-- Added [product backlog and acceptance criteria](../product/product-backlog.md) for all requested Priority A, B, and C features.
-- Next MVP implementation order: approval security; duplicate warnings; approval/revision history UI; Admin analytics; private receipt upload/preview.
-- Security-sensitive approval and receipt work must receive independent review before being marked complete.
-- Priority B work waits until the core expense workflow is complete. Priority C ideas remain documented only; no billing, OCR, integrations, reminders, or advanced policy engine is in progress.
-
-## Local verification
-
-- `npm test` — passed: Prisma client generation, TypeScript check, Prisma schema validation, and migration execution/integrity test in PGlite.
-- `npm run build:web` — passed: Vite production bundle and TypeScript project build.
-- API health check — verified liveness returns 200 and database readiness returns 503 when credentials are absent.
-- `npm audit` — passed with 0 vulnerabilities after pinning Prisma CLI's `effect` dependency to patched 3.22.1.
-- The SQL test runs against an isolated in-memory PostgreSQL-compatible engine; a Supabase compatibility check remains necessary before cloud deployment.
-
-## External dependencies
-
-- Supabase `DATABASE_URL`, `DIRECT_URL`, and private Storage settings have not been provided. No cloud migration or connection test has been run.
-- GitHub rejected branch protection configuration with HTTP 403: this private repository's plan requires upgrading to GitHub Pro or making it public. Manual settings are required to protect `main` against direct pushes, force pushes, and deletion and to require pull requests. CI status checks can be selected after CI workflows exist.
-
-## Not implemented yet
-
-Authentication, role-based endpoint enforcement, RLS, expense workflows, realtime notification delivery, storage upload/download endpoints, CI workflows, and subscription billing are follow-on work. The authorization matrix documents required behavior; it is not evidence that API security exists yet.
+- No Supabase credentials were available here. No cloud migration, cloud connection check, Storage upload, or live deployment has been performed.
+- Railway variables are documented in the root README. Configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `FRONTEND_ORIGINS`, and private Storage credentials before deployment.
+- Confirm the actual Supabase migration history before first deployment; do not reset the database. `npm start` runs additive Prisma migrations before binding the server.
+- Detailed independent security review is deferred while the user is prioritizing speed. Security-sensitive approval and receipt behavior should receive that review before production sign-off.
+- Protect `main` and require CI checks through GitHub settings; repository plan restrictions previously prevented branch-protection setup from this workspace.

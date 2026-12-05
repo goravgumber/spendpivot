@@ -49,3 +49,9 @@
 **Decision:** Do not add Redis until asynchronous jobs, retries, rate limits, or workload volume justify it. PostgreSQL is the durable store for business notifications and audit events; Socket.IO is for transient delivery.
 
 **Trade-off:** A transactional outbox and background worker will be needed for reliable event delivery at scale. Avoiding Redis now reduces deployment and operational complexity; add a queue when a real job-processing requirement appears.
+
+## ADR-009: Deploy web, API, and realtime from one Railway service
+
+**Decision:** Build the React client into static assets served by Express, alongside the REST API and Socket.IO on one origin. Railway startup deploys Prisma migrations before binding the HTTP server. Allowed browser origins remain exact and environment-configured for local development or any separately hosted frontend.
+
+**Trade-off:** A single service keeps cookie and realtime configuration simple for the MVP. Split services or add a CDN when scale or independent release needs justify the added operational complexity.

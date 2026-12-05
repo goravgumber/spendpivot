@@ -4,16 +4,20 @@
   "description": "**Submit. Review. Stay in control.**",
   "main": "index.js",
   "scripts": {
-    "test": "npm run db:generate && npm run typecheck && npm run build:web && npm run db:validate && npm run test:db",
+    "test": "npm run db:generate && npm run typecheck && npm run build:web && npm run db:validate && npm run test:api && npm run test:db",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
     "test:db": "tsx --test tests/database-integrity.test.ts",
+    "test:api": "tsx --test apps/api/src/auth/token-service.test.ts apps/api/src/services/auth.service.test.ts apps/api/src/services/receipt-storage.test.ts apps/api/src/validation/auth.schemas.test.ts apps/api/src/validation/expense.schemas.test.ts apps/api/src/routes/auth.routes.test.ts apps/api/src/routes/cors.test.ts apps/api/src/routes/tenant-isolation.test.ts",
     "dev:api": "tsx watch apps/api/src/server.ts",
     "dev:web": "npm run dev --workspace @spendpivot/web",
-    "build:web": "npm run build --workspace @spendpivot/web"
+    "build:web": "npm run build --workspace @spendpivot/web",
+    "build:api": "tsc -p apps/api/tsconfig.build.json",
+    "build": "npm run db:generate && npm run build:web && npm run build:api",
+    "start": "npm run db:migrate:deploy && node dist/apps/api/src/server.js"
   },
   "workspaces": [
     "apps/api",
@@ -37,6 +41,7 @@
   "private": true,
   "devDependencies": {
     "@electric-sql/pglite": "^0.4.3",
+    "@electric-sql/pglite-socket": "^0.1.3",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "prisma": "^7.10.1",
@@ -46,6 +51,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.10",
     "pg": "^8.23.1"
   }
 }
