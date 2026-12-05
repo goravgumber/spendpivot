@@ -56,6 +56,8 @@ npm run dev:web
 
 The API liveness endpoint is `http://127.0.0.1:4000/api/v1/health/live`. Readiness checks PostgreSQL and returns `503` when the database is unavailable. Vite proxies `/api` and `/socket.io` to the API. Local API CORS allows exactly the two local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`; set `FRONTEND_ORIGINS` to comma-separated exact origins when changing this.
 
+Use the [manual MVP verification checklist](docs/implementation/manual-verification.md) to exercise the seeded role workflows, receipts, analytics, and tenant boundaries in a browser.
+
 ## Deployment
 
 The repository includes a Railway single-service configuration in `railway.json` and a production `Dockerfile`. Railway installs build-time dependencies explicitly, builds the Vite frontend and TypeScript API, and keeps the Prisma CLI available at runtime because `npm start` deploys pending migrations before starting Express. The Docker image builds the frontend and API, prunes development dependencies, runs as the unprivileged Node user, and applies pending migrations on startup. Express serves the built frontend and SPA routes from the same origin while API and Socket.IO paths remain reserved. The server binds to `0.0.0.0` on the configured `PORT`. No seed step runs during build or startup. `.dockerignore` excludes environment files, generated artifacts, and the local design-reference directory from image builds.

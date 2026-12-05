@@ -8,6 +8,7 @@
 - Exact local CORS origins, readable CSRF cookie handling, controlled password visibility, and SVG favicon.
 - Railway single-service build and startup configuration for same-origin Express static frontend, REST API, and Socket.IO.
 - Added a production Dockerfile and `.dockerignore`; the image prunes development dependencies, runs as non-root, and excludes environment secrets and local design references. The image has not been built per the user's request to run verification themselves.
+- Added a manual verification checklist covering seeded role workflows, duplicate warnings, history, approvals, notifications, analytics, receipts, tenant isolation, and mobile layout; linked it from the README.
 - Corrected deployment dependency classification: Prisma CLI is retained in production because startup applies migrations, and Railway installs build dependencies explicitly for Vite/TypeScript.
 - Focused security fixes for current-manager approval authorization, receipt upload versus decision races, and local-time analytics bounds. Independent second-pass review confirmed these corrections, including the shared Organization-then-Expense lock order.
 - Targeted non-production workspace demo seed. At the user's request, Advaiya has a demo Manager, two Employees, and five expenses across pending, edited, approved, and rejected states, plus related history, notifications, and audit events.
