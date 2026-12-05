@@ -52,6 +52,6 @@
 
 ## ADR-009: Deploy web, API, and realtime from one Railway service
 
-**Decision:** Build the React client into static assets served by Express, alongside the REST API and Socket.IO on one origin. Railway startup deploys Prisma migrations before binding the HTTP server. Allowed browser origins remain exact and environment-configured for local development or any separately hosted frontend.
+**Decision:** Build the React client into static assets served by Express, alongside the REST API and Socket.IO on one origin. Railway uses Nixpacks; an equivalent Docker image is provided for portable container hosting. Railway's build explicitly includes development dependencies for Vite and TypeScript; the Prisma CLI remains a production dependency because startup deploys migrations before binding the HTTP server. The Docker runtime prunes development dependencies and runs as the unprivileged Node user. Allowed browser origins remain exact and environment-configured for local development or any separately hosted frontend.
 
 **Trade-off:** A single service keeps cookie and realtime configuration simple for the MVP. Split services or add a CDN when scale or independent release needs justify the added operational complexity.

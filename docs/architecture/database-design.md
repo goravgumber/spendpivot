@@ -25,7 +25,7 @@ Persist the notification and audit event in the same transaction as the successf
 
 ## Migration safety
 
-The initial migration creates an empty database schema; it contains no data rewrite or destructive drop. Review generated SQL before deployment. `prisma migrate deploy` against Supabase is a separate cloud action and has not been run as part of local schema preparation. Never use `db push` as a production migration strategy. Keep the migration committed with the schema and run it against a disposable/local database for integration verification when available.
+The initial migration creates an empty database schema; it contains no data rewrite or destructive drop. Later changes are committed SQL migrations applied with `prisma migrate deploy`; the five current migrations are deployed to the configured Supabase database. Never use `db push` as a production migration strategy. Review future migrations before deployment and keep them committed with the schema.
 
 ## Storage
 

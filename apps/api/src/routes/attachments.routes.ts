@@ -37,6 +37,17 @@ router.post("/expenses/:id/receipt", requireCsrf, upload.single("receipt"), asyn
   await uploadReceipt(storageKey, file);
   try {
     const attachment = await getPrismaClient().$transaction(async (tx) => {
+      // Serialize receipt metadata creation with review/edit transitions. The
+      // initial authorization happened before the object upload, which may be
+      // slow enough for the expense to become terminal in the meantime.
+      // Acquire locks in the same tenant-then-expense order used by review to
+      // avoid a lock-order deadlock when upload and approval overlap.
+      await tx.$queryRaw`SELECT "id" FROM "Organization" WHERE "id" = ${request.auth!.organizationId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "Expense" WHERE "organizationId" = ${request.auth!.organizationId}::uuid AND "id" = ${expense.id}::uuid FOR UPDATE`;
+      const current = await tx.expense.findFirst({ where: { id: expense.id, organizationId: request.auth!.organizationId }, select: { submitterId: true, status: true } });
+      if (!current) throw new HttpError(404, "NOT_FOUND", "The requested expense was not found.");
+      if (current.submitterId !== request.auth!.userId) throw new HttpError(403, "FORBIDDEN", "Only the expense submitter may upload a receipt.");
+      if (!["PENDING_APPROVAL", "EDITED"].includes(current.status)) throw new HttpError(409, "EXPENSE_LOCKED", "Approved or rejected expenses cannot be changed.");
       const row = await tx.expenseAttachment.create({ data: { organizationId: request.auth!.organizationId, expenseId: expense.id, storageKey, originalName, contentType: file.mimetype, sizeBytes: BigInt(file.size) } });
       await tx.auditLog.create({ data: { organizationId: request.auth!.organizationId, actorId: request.auth!.userId, action: "RECEIPT_UPLOADED", entityType: "ExpenseAttachment", entityId: row.id, metadata: { expenseId: expense.id, sizeBytes: file.size } } });
       return row;
