@@ -18,7 +18,7 @@
 - A read-only database query confirmed Advaiya now has one Admin, one Manager, two Employees, and five demo expenses (two pending, one edited, one approved, one rejected).
 - Both local servers are running on port 5173 (web) and port 4000 (API). Browser verification remains with the user.
 - The bucket policy and project API configuration were verified with read-only Storage metadata requests. Receipt upload/download has not been exercised because the user asked to perform testing themselves.
-- Added focused unit coverage for invalid dashboard URLs, normalized project API URLs, and production HTTPS enforcement; the tests were not run per the user's request.
+- Independent second-pass review confirmed receipt URL host and bucket-path hardening. Added unit coverage for dashboard/arbitrary/malformed URLs, exact custom-host allowlists, local development, production HTTPS, and unsafe bucket names; tests were not run per the user's request.
 - A focused independent security review found three issues; fixes were made and its second pass confirmed those specific issues are resolved. This was not a broad audit of the entire codebase or storage configuration.
 
 ## Remaining work

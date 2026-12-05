@@ -41,7 +41,7 @@ npm run db:validate
 npm test
 ```
 
-`DATABASE_URL` is the pooled application connection. `DIRECT_URL` is used by Prisma migration commands. `SUPABASE_URL` must be the project API root (for example, `https://<project-ref>.supabase.co`), not the Supabase dashboard URL. Configure a private Storage bucket named by `SUPABASE_RECEIPTS_BUCKET` (default `expense-receipts`) and a server-only `SUPABASE_SERVICE_ROLE_KEY` before enabling receipt uploads. Never expose the service-role key to the web client.
+`DATABASE_URL` is the pooled application connection. `DIRECT_URL` is used by Prisma migration commands. `SUPABASE_URL` must be a project API root (for example, `https://<project-ref>.supabase.co`), not the Supabase dashboard URL. Custom project domains must be listed exactly in `SUPABASE_STORAGE_ALLOWED_HOSTS` as comma-separated hostnames. Configure a private Storage bucket named by `SUPABASE_RECEIPTS_BUCKET` (default `expense-receipts`); bucket names may contain lowercase letters, numbers, and hyphens. Keep `SUPABASE_SERVICE_ROLE_KEY` server-only; never expose it to the web client.
 
 For a seeded demo, set a local `DEMO_PASSWORD` with at least 12 characters and run `npm run db:seed`. Seeded accounts are `admin@spendpivot.demo`, `manager@spendpivot.demo`, and `employee@spendpivot.demo`; the password is supplied only by `DEMO_PASSWORD` and is never printed. The seed is disabled in production.
 

@@ -1,7 +1,7 @@
 import { HttpError } from "../errors/http-error.js";
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-type ReceiptStorageEnvironment = Pick<NodeJS.ProcessEnv, "SUPABASE_URL" | "SUPABASE_SERVICE_ROLE_KEY" | "SUPABASE_RECEIPTS_BUCKET" | "NODE_ENV">;
+type ReceiptStorageEnvironment = Pick<NodeJS.ProcessEnv, "SUPABASE_URL" | "SUPABASE_SERVICE_ROLE_KEY" | "SUPABASE_RECEIPTS_BUCKET" | "SUPABASE_STORAGE_ALLOWED_HOSTS" | "NODE_ENV">;
 export function getReceiptStorageConfig(environment: ReceiptStorageEnvironment = process.env) {
   const base = environment.SUPABASE_URL;
   const key = environment.SUPABASE_SERVICE_ROLE_KEY;
@@ -13,11 +13,20 @@ export function getReceiptStorageConfig(environment: ReceiptStorageEnvironment =
   } catch {
     throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Set SUPABASE_URL to the Supabase project API URL.");
   }
-  if (!/^https?:$/.test(projectUrl.protocol) || projectUrl.pathname !== "/" || projectUrl.search || projectUrl.hash || ["supabase.com", "www.supabase.com"].includes(projectUrl.hostname)) {
+  if (!/^https?:$/.test(projectUrl.protocol) || projectUrl.pathname !== "/" || projectUrl.search || projectUrl.hash || projectUrl.username || projectUrl.password) {
     throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Set SUPABASE_URL to the Supabase project API URL, not a dashboard URL.");
+  }
+  const allowedCustomHosts = new Set((environment.SUPABASE_STORAGE_ALLOWED_HOSTS ?? "").split(",").map((host) => host.trim().toLowerCase()).filter(Boolean));
+  const isSupabaseProjectHost = /^[a-z0-9-]+\.supabase\.co$/.test(projectUrl.hostname);
+  const isLocalDevelopmentHost = environment.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "::1"].includes(projectUrl.hostname);
+  if (!isSupabaseProjectHost && !isLocalDevelopmentHost && !allowedCustomHosts.has(projectUrl.hostname)) {
+    throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "SUPABASE_URL must use a Supabase project host or a host listed in SUPABASE_STORAGE_ALLOWED_HOSTS.");
   }
   if (environment.NODE_ENV === "production" && projectUrl.protocol !== "https:") {
     throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "Receipt storage requires an HTTPS Supabase project URL in production.");
+  }
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(bucket)) {
+    throw new HttpError(503, "RECEIPT_STORAGE_UNAVAILABLE", "SUPABASE_RECEIPTS_BUCKET must be a 1-63 character lowercase bucket name using letters, numbers, and hyphens.");
   }
   return { base: projectUrl.origin, key, bucket };
 }
