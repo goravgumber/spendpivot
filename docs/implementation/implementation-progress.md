@@ -7,6 +7,7 @@
 - Responsive Admin, Manager, and Employee workflows in the React/Vite client.
 - Exact local CORS origins, readable CSRF cookie handling, controlled password visibility, and SVG favicon.
 - Railway single-service build and startup configuration for same-origin Express static frontend, REST API, and Socket.IO.
+- Corrected deployment dependency classification: Prisma CLI is retained in production because startup applies migrations, and Railway installs build dependencies explicitly for Vite/TypeScript.
 - Focused security fixes for current-manager approval authorization, receipt upload versus decision races, and local-time analytics bounds. Independent second-pass review confirmed these corrections, including the shared Organization-then-Expense lock order.
 - Targeted non-production workspace demo seed. At the user's request, Advaiya has a demo Manager, two Employees, and five expenses across pending, edited, approved, and rejected states, plus related history, notifications, and audit events.
 - Provisioned the private Supabase `expense-receipts` bucket with a 10 MB limit and PDF/JPEG/PNG/WebP allowlist. Corrected the ignored local `.env` `SUPABASE_URL` from the dashboard address to the verified project API root; added explicit runtime validation for misconfigured dashboard URLs.
@@ -15,6 +16,7 @@
 
 - `npm run db:generate`, `npm run db:validate`, `npm run typecheck`, `npm run test:api`, `npm run test:db`, `npm run build:web`, and `npm run build:api` passed before the latest CSRF/security changes. The user asked to perform testing themselves, so the suite has not been rerun after those changes.
 - The configured Supabase database has all five Prisma migrations applied; `prisma migrate status` reported it up to date.
+- Prisma CLI was moved to production dependencies and Railway's build command now includes build-time dependencies. This deployment configuration change has not been built or deployed; the user asked to run verification themselves.
 - A read-only database query confirmed Advaiya now has one Admin, one Manager, two Employees, and five demo expenses (two pending, one edited, one approved, one rejected).
 - Both local servers are running on port 5173 (web) and port 4000 (API). Browser verification remains with the user.
 - The bucket policy and project API configuration were verified with read-only Storage metadata requests. Receipt upload/download has not been exercised because the user asked to perform testing themselves.

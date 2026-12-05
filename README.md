@@ -58,7 +58,7 @@ The API liveness endpoint is `http://127.0.0.1:4000/api/v1/health/live`. Readine
 
 ## Deployment
 
-The repository includes a Railway single-service configuration in `railway.json`. It builds the Vite frontend and TypeScript API; Express serves the built frontend and SPA routes from the same origin while API and Socket.IO paths remain reserved. `npm start` deploys pending Prisma migrations before starting Express. The server binds to `0.0.0.0` on Railway's `PORT`. No seed step runs during build or startup.
+The repository includes a Railway single-service configuration in `railway.json`. It installs build-time dependencies explicitly, builds the Vite frontend and TypeScript API, and keeps the Prisma CLI available at runtime because `npm start` deploys pending migrations before starting Express. Express serves the built frontend and SPA routes from the same origin while API and Socket.IO paths remain reserved. The server binds to `0.0.0.0` on Railway's `PORT`. No seed step runs during build or startup.
 
 Configure these production variables in Railway's secret environment: `DATABASE_URL` (Supabase pooled application URL), `DIRECT_URL` (Supabase direct/session migration URL), `JWT_SECRET` (random secret of at least 32 bytes), `FRONTEND_ORIGINS` (the exact public app origin, no trailing slash), `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for private receipt storage. `SUPABASE_RECEIPTS_BUCKET` is optional and defaults to `expense-receipts`. Do not expose service credentials to Vite or commit secrets. Ensure the Supabase database is reachable before deploying; the startup migration command uses `DIRECT_URL` and does not seed data.
 
