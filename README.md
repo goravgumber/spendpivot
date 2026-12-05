@@ -2,61 +2,78 @@
 
 **Submit. Review. Stay in control.**
 
-SpendPivot is a multi-tenant B2B SaaS expense management and approval platform. Each company operates in an isolated organization boundary with its own users, expenses, categories, approvals, notifications, and audit history.
+SpendPivot is a mobile-first, multi-tenant B2B expense management and approval platform for growing businesses.
 
-## Product status
+## Current MVP
 
-The initial database foundation and web/API shells are in place. Authentication, protected expense APIs, approvals, and notification delivery are follow-on slices.
+The repository now includes organization registration, Admin-managed teams, login and rotating sessions, tenant-scoped expense submission and review, immutable review/edit/audit history, persistent and live notifications, organization analytics, duplicate warnings, and private receipt upload/download endpoints. The web client contains responsive Admin, Manager, and Employee workflows.
 
-## Architecture direction
+The application is configured for Supabase PostgreSQL and private Supabase Storage. No cloud credentials were available in this environment, so no cloud connection, migration, storage upload, or deployment is claimed as complete.
 
-- React, Vite, TypeScript for the web client.
-- Node.js, Express, TypeScript modular monolith for APIs.
-- Supabase-managed PostgreSQL with Prisma for relational data.
-- Private Supabase object storage for receipts.
-- Socket.IO for real-time notification delivery (planned); persisted PostgreSQL notifications remain the source of truth.
-- Redis and BullMQ are deferred until background jobs require them.
-- Subscription billing and payment processing are not implemented.
+## Architecture
 
-Every organization-owned row carries an `organizationId`. Cross-tenant foreign keys are prevented with compound relations, and authorization in future protected APIs must derive tenant scope from the authenticated server context. Client supplied tenant identifiers never grant access.
+- React, Vite, TypeScript, React Router, Tailwind, TanStack Query, and Recharts for the web client.
+- Node.js, Express, TypeScript, and versioned REST endpoints in a modular monolith.
+- Prisma 7 with PostgreSQL driver adapter for a Supabase-managed PostgreSQL system of record.
+- Socket.IO sends live notification signals; PostgreSQL remains the durable notification source.
+- Supabase private object storage holds receipts. The service-role key is used only by the API.
+- Expense values use PostgreSQL `numeric(18,2)` and exact decimal strings. The initial reporting currency is INR.
+- Redis, background queues, subscription billing, payments, OCR, and complex approval policy are deferred.
+
+Each user belongs to one Organization in this initial version. Business rows include `organizationId`; compound foreign keys preserve tenant-consistent references. Every protected API obtains the organization and role from the authenticated database-backed session, and resource queries also enforce role ownership or assignment. Client-supplied organization IDs never grant access.
 
 ## Organization onboarding
 
-1. A company registers and an Organization record is created.
-2. The registering user becomes that organization's Admin.
-3. The Admin invites employees and managers.
-4. The Admin assigns employees to managers in the same organization.
+1. A company registers; the Organization, default categories, and first Admin are created atomically.
+2. The Admin creates Managers, then Employees and their Manager assignment.
+3. Team members sign in with their temporary password and must change it before using business APIs.
 
-Seeded demo organizations are suitable for early demos. Public self-registration and billing are not prerequisites for the first working product.
+The current implementation creates accounts and exposes a secure one-time temporary password field to the Admin. Email delivery/invitation links are not configured. Seeded demo users are also available for local or hackathon environments.
 
 ## Local development
 
-Requirements: Node.js 20.19+ and npm. Copy `.env.example` to `.env` and provide Supabase PostgreSQL connection strings before running database commands. `DATABASE_URL` is the pooled runtime connection; `DIRECT_URL` is used by Prisma CLI migration commands. No credentials are committed.
+Requirements: Node.js 20.19+ and npm. Copy `.env.example` to `.env`. Set a random `JWT_SECRET` (at least 32 bytes), Supabase PostgreSQL URLs, and private Storage settings. Keep `.env` and all secrets outside Git.
 
 ```powershell
 npm install
 npm run db:generate
 npm run db:validate
-npm run db:seed
+npm test
 ```
 
-Start the API and web client in separate terminals:
+`DATABASE_URL` is the pooled application connection. `DIRECT_URL` is used by Prisma migration commands. Configure a private Storage bucket named by `SUPABASE_RECEIPTS_BUCKET` (default `expense-receipts`) and a server-only `SUPABASE_SERVICE_ROLE_KEY` before enabling receipt uploads.
+
+For a seeded demo, set a local `DEMO_PASSWORD` with at least 12 characters and run `npm run db:seed`. Seeded accounts are `admin@spendpivot.demo`, `manager@spendpivot.demo`, and `employee@spendpivot.demo`; the password is supplied only by `DEMO_PASSWORD` and is never printed. The seed is disabled in production.
+
+Run the API and web client in separate terminals:
 
 ```powershell
 npm run dev:api
 npm run dev:web
 ```
 
-The API liveness endpoint is `http://127.0.0.1:4000/api/v1/health/live`. Readiness checks PostgreSQL and returns `503` until `DATABASE_URL` points to an available database. The Vite development server proxies `/api` to the API.
+The API liveness endpoint is `http://127.0.0.1:4000/api/v1/health/live`. Readiness checks PostgreSQL and returns `503` when the database is unavailable. Vite proxies `/api` and `/socket.io` to the API. Local API CORS allows exactly the two local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`; set `FRONTEND_ORIGINS` to comma-separated exact origins when changing this.
 
-`npm test` generates the Prisma client, checks TypeScript and Prisma schema validity, and executes database integrity tests against an isolated in-memory PostgreSQL-compatible engine. The `test:db` checks do not require cloud credentials. The seed command creates a demo organization, a demo Admin profile, and default categories. It does not create authentication credentials. Do not expose Supabase service-role credentials to the browser.
+## Deployment
 
-## Architecture and security
+The repository includes a Railway single-service configuration in `railway.json`. It builds the Vite frontend and TypeScript API; Express serves the built frontend and SPA routes from the same origin while API and Socket.IO paths remain reserved. `npm start` deploys pending Prisma migrations before starting Express. The server binds to `0.0.0.0` on Railway's `PORT`. No seed step runs during build or startup.
+
+Configure these production variables in Railway's secret environment: `DATABASE_URL` (Supabase pooled application URL), `DIRECT_URL` (Supabase direct/session migration URL), `JWT_SECRET` (random secret of at least 32 bytes), `FRONTEND_ORIGINS` (the exact public app origin, no trailing slash), `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for private receipt storage. `SUPABASE_RECEIPTS_BUCKET` is optional and defaults to `expense-receipts`. Do not expose service credentials to Vite or commit secrets. Ensure the Supabase database is reachable before deploying; the startup migration command uses `DIRECT_URL` and does not seed data.
+
+The deployment configuration is prepared, but this workspace has not executed a production build or authentication suite against Supabase and no cloud migration or live deployment is claimed.
+
+The prepared migrations include the tenant-aware database foundation, authentication/session data, INR enforcement, independent approver validation, and reviewer-role snapshots. No cloud migration has been applied from this workspace.
+
+## Verification
+
+`npm test` generates the Prisma client, checks TypeScript, builds the production web bundle, validates the schema, and runs API/database tests. API integration tests use an isolated PGlite PostgreSQL-wire server with Prisma; database integrity tests execute the migrations in isolated PGlite. These checks do not replace validation against a provisioned Supabase project.
+
+## Architecture and security documentation
 
 - [Domain model](docs/architecture/domain-model.md)
 - [Database design](docs/architecture/database-design.md)
-- [Architecture decisions and alternatives](docs/architecture/architecture-decisions.md)
+- [Architecture decisions](docs/architecture/architecture-decisions.md)
 - [Authorization matrix](docs/security/authorization-matrix.md)
 - [Expense lifecycle](docs/workflows/expense-lifecycle.md)
-- [Product backlog and MVP acceptance criteria](docs/product/product-backlog.md)
-- [Implementation progress and known blockers](docs/implementation/implementation-progress.md)
+- [Product backlog and acceptance criteria](docs/product/product-backlog.md)
+- [Implementation progress and blockers](docs/implementation/implementation-progress.md)

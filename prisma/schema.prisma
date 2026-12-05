@@ -46,47 +46,67 @@ enum NotificationType {
 }
 
 model Organization {
-  id         String             @id @default(uuid()) @db.Uuid
-  name       String             @db.VarChar(160)
-  slug       String             @unique @db.VarChar(80)
-  status     OrganizationStatus @default(ACTIVE)
-  createdAt  DateTime           @default(now()) @db.Timestamptz(6)
-  updatedAt  DateTime           @updatedAt @db.Timestamptz(6)
-  users      User[]
-  categories ExpenseCategory[]
-  expenses   Expense[]
-  reviews    ExpenseReview[]
-  edits      ExpenseEditHistory[]
-  attachments ExpenseAttachment[]
+  id            String               @id @default(uuid()) @db.Uuid
+  name          String               @db.VarChar(160)
+  slug          String               @unique @db.VarChar(80)
+  status        OrganizationStatus   @default(ACTIVE)
+  timeZone      String               @default("Asia/Kolkata") @db.VarChar(64)
+  createdAt     DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(6)
+  users         User[]
+  sessions      Session[]
+  categories    ExpenseCategory[]
+  expenses      Expense[]
+  reviews       ExpenseReview[]
+  edits         ExpenseEditHistory[]
+  attachments   ExpenseAttachment[]
   notifications Notification[]
-  auditLogs  AuditLog[]
+  auditLogs     AuditLog[]
 }
 
 model User {
-  id             String       @id @default(uuid()) @db.Uuid
-  organizationId String       @db.Uuid
-  email          String       @db.VarChar(320)
-  displayName    String       @db.VarChar(160)
-  role           UserRole
-  status         UserStatus   @default(INVITED)
-  managerId      String?      @db.Uuid
-  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
-  deactivatedAt  DateTime?    @db.Timestamptz(6)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  manager        User?        @relation("OrganizationManager", fields: [organizationId, managerId], references: [organizationId, id], onDelete: Restrict)
-  directReports  User[]       @relation("OrganizationManager")
-  submittedExpenses Expense[] @relation("ExpenseSubmitter")
-  assignedApprovals Expense[] @relation("ExpenseApprover")
-  reviews        ExpenseReview[]
-  edits          ExpenseEditHistory[]
-  notifications  Notification[]
-  auditLogs      AuditLog[]
+  id                 String               @id @default(uuid()) @db.Uuid
+  organizationId     String               @db.Uuid
+  email              String               @unique @db.VarChar(320)
+  displayName        String               @db.VarChar(160)
+  role               UserRole
+  status             UserStatus           @default(INVITED)
+  passwordHash       String?              @db.VarChar(255)
+  mustChangePassword Boolean              @default(false)
+  managerId          String?              @db.Uuid
+  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
+  deactivatedAt      DateTime?            @db.Timestamptz(6)
+  organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  manager            User?                @relation("OrganizationManager", fields: [organizationId, managerId], references: [organizationId, id], onDelete: Restrict)
+  directReports      User[]               @relation("OrganizationManager")
+  sessions           Session[]
+  submittedExpenses  Expense[]            @relation("ExpenseSubmitter")
+  assignedApprovals  Expense[]            @relation("ExpenseApprover")
+  reviews            ExpenseReview[]
+  edits              ExpenseEditHistory[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
 
   @@unique([organizationId, id])
-  @@unique([organizationId, email])
   @@index([organizationId, role, status])
   @@index([organizationId, managerId, status])
+}
+
+model Session {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @db.Uuid
+  userId           String       @db.Uuid
+  refreshTokenHash String       @unique @db.Char(64)
+  csrfTokenHash    String       @db.Char(64)
+  expiresAt        DateTime     @db.Timestamptz(6)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(6)
+  lastUsedAt       DateTime?    @db.Timestamptz(6)
+  revokedAt        DateTime?    @db.Timestamptz(6)
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user             User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, userId, revokedAt, expiresAt])
 }
 
 model ExpenseCategory {
@@ -106,26 +126,28 @@ model ExpenseCategory {
 }
 
 model Expense {
-  id             String        @id @default(uuid()) @db.Uuid
-  organizationId String        @db.Uuid
-  submitterId    String        @db.Uuid
-  approverId     String        @db.Uuid
-  categoryId     String        @db.Uuid
-  merchant       String        @db.VarChar(160)
-  description    String        @db.VarChar(2000)
-  amount         Decimal       @db.Decimal(18, 2)
-  currency       String        @db.Char(3)
-  expenseDate    DateTime      @db.Date
-  status         ExpenseStatus @default(PENDING_APPROVAL)
-  version        Int           @default(1)
-  editRevision   Int           @default(0)
-  submittedAt    DateTime      @default(now()) @db.Timestamptz(6)
-  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  submitter      User          @relation("ExpenseSubmitter", fields: [organizationId, submitterId], references: [organizationId, id], onDelete: Restrict)
-  approver       User          @relation("ExpenseApprover", fields: [organizationId, approverId], references: [organizationId, id], onDelete: Restrict)
-  category       ExpenseCategory @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: Restrict)
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  submitterId    String               @db.Uuid
+  approverId     String               @db.Uuid
+  categoryId     String               @db.Uuid
+  merchant       String               @db.VarChar(160)
+  description    String               @db.VarChar(2000)
+  amount         Decimal              @db.Decimal(18, 2)
+  /// MVP reporting currency is INR; a SQL check constraint is included in the migration.
+  currency       String               @db.Char(3)
+  expenseDate    DateTime             @db.Date
+  status         ExpenseStatus        @default(PENDING_APPROVAL)
+  version        Int                  @default(1)
+  editRevision   Int                  @default(0)
+  submittedAt    DateTime             @default(now()) @db.Timestamptz(6)
+  lastEditedAt   DateTime?            @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(6)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  submitter      User                 @relation("ExpenseSubmitter", fields: [organizationId, submitterId], references: [organizationId, id], onDelete: Restrict)
+  approver       User                 @relation("ExpenseApprover", fields: [organizationId, approverId], references: [organizationId, id], onDelete: Restrict)
+  category       ExpenseCategory      @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: Restrict)
   reviews        ExpenseReview[]
   editHistory    ExpenseEditHistory[]
   attachments    ExpenseAttachment[]
@@ -142,11 +164,12 @@ model ExpenseReview {
   organizationId String         @db.Uuid
   expenseId      String         @db.Uuid
   reviewerId     String         @db.Uuid
+  reviewerRole   UserRole
   expenseVersion Int
   decision       ReviewDecision
   remarks        String?        @db.VarChar(2000)
   createdAt      DateTime       @default(now()) @db.Timestamptz(6)
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   expense        Expense        @relation(fields: [organizationId, expenseId], references: [organizationId, id], onDelete: Restrict)
   reviewer       User           @relation(fields: [organizationId, reviewerId], references: [organizationId, id], onDelete: Restrict)
 
@@ -198,7 +221,7 @@ model Notification {
   resourceId     String?          @db.Uuid
   readAt         DateTime?        @db.Timestamptz(6)
   createdAt      DateTime         @default(now()) @db.Timestamptz(6)
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   recipient      User             @relation(fields: [organizationId, recipientId], references: [organizationId, id], onDelete: Restrict)
 
   @@index([organizationId, recipientId, readAt, createdAt])

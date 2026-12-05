@@ -5,9 +5,16 @@ import { after, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
 const database = new PGlite();
-const migrationUrl = new URL("../prisma/migrations/20261205000000_database_foundation/migration.sql", import.meta.url);
-const migrationSql = await readFile(migrationUrl, "utf8");
-await database.exec(migrationSql);
+const baseMigrationUrl = new URL("../prisma/migrations/20261205000000_database_foundation/migration.sql", import.meta.url);
+const authMigrationUrl = new URL("../prisma/migrations/20261205120000_authentication_sessions/migration.sql", import.meta.url);
+const mvpConstraintsMigrationUrl = new URL("../prisma/migrations/20261205130000_mvp_constraints/migration.sql", import.meta.url);
+const independentApproversMigrationUrl = new URL("../prisma/migrations/20261205140000_independent_approvers/migration.sql", import.meta.url);
+const reviewSnapshotMigrationUrl = new URL("../prisma/migrations/20261205150000_review_role_snapshot/migration.sql", import.meta.url);
+await database.exec(await readFile(baseMigrationUrl, "utf8"));
+await database.exec(await readFile(authMigrationUrl, "utf8"));
+await database.exec(await readFile(mvpConstraintsMigrationUrl, "utf8"));
+await database.exec(await readFile(independentApproversMigrationUrl, "utf8"));
+await database.exec(await readFile(reviewSnapshotMigrationUrl, "utf8"));
 after(() => database.close());
 
 test("migration enforces tenant-consistent relationships and append-only audit", async () => {
@@ -62,7 +69,7 @@ test("migration enforces tenant-consistent relationships and append-only audit",
     await database.query("SAVEPOINT cross_tenant_expense_category");
     await assert.rejects(
       database.query(
-        'INSERT INTO "Expense" ("id", "organizationId", "submitterId", "approverId", "categoryId", "merchant", "description", "amount", "currency", "expenseDate", "updatedAt") VALUES ($1, $2, $3, $4, $5, \'Shop\', \'Test expense\', 12.50, \'USD\', CURRENT_DATE, now())',
+        'INSERT INTO "Expense" ("id", "organizationId", "submitterId", "approverId", "categoryId", "merchant", "description", "amount", "currency", "expenseDate", "updatedAt") VALUES ($1, $2, $3, $4, $5, \'Shop\', \'Test expense\', 12.50, \'INR\', CURRENT_DATE, now())',
         [randomUUID(), organizationA, employeeA, managerA, categoryB],
       ),
       "cross-organization expense category references must be rejected",
@@ -71,14 +78,23 @@ test("migration enforces tenant-consistent relationships and append-only audit",
 
     const expenseId = randomUUID();
     await database.query(
-      'INSERT INTO "Expense" ("id", "organizationId", "submitterId", "approverId", "categoryId", "merchant", "description", "amount", "currency", "expenseDate", "updatedAt") VALUES ($1, $2, $3, $4, $5, \'Shop\', \'Valid test expense\', 12.50, \'USD\', CURRENT_DATE, now())',
+      'INSERT INTO "Expense" ("id", "organizationId", "submitterId", "approverId", "categoryId", "merchant", "description", "amount", "currency", "expenseDate", "updatedAt") VALUES ($1, $2, $3, $4, $5, \'Shop\', \'Valid test expense\', 12.50, \'INR\', CURRENT_DATE, now())',
       [expenseId, organizationA, employeeA, managerA, categoryA],
     );
+    await database.query("SAVEPOINT inr_only");
+    await assert.rejects(
+      database.query(
+        'INSERT INTO "Expense" ("id", "organizationId", "submitterId", "approverId", "categoryId", "merchant", "description", "amount", "currency", "expenseDate", "updatedAt") VALUES ($1, $2, $3, $4, $5, \'Shop\', \'Non-INR expense\', 12.50, \'USD\', CURRENT_DATE, now())',
+        [randomUUID(), organizationA, employeeA, managerA, categoryA],
+      ),
+      "MVP expense currency must be INR",
+    );
+    await database.query("ROLLBACK TO SAVEPOINT inr_only");
 
     await database.query("SAVEPOINT rejection_requires_remarks");
     await assert.rejects(
       database.query(
-        'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "expenseVersion", "decision") VALUES ($1, $2, $3, $4, 1, \'REJECTED\')',
+        'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "reviewerRole", "expenseVersion", "decision") VALUES ($1, $2, $3, $4, \'MANAGER\', 1, \'REJECTED\')',
         [randomUUID(), organizationA, expenseId, managerA],
       ),
       "rejection without remarks must be rejected",
@@ -86,13 +102,21 @@ test("migration enforces tenant-consistent relationships and append-only audit",
     await database.query("ROLLBACK TO SAVEPOINT rejection_requires_remarks");
 
     await database.query(
-      'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "expenseVersion", "decision", "remarks") VALUES ($1, $2, $3, $4, 1, \'APPROVED\', \'Looks good\')',
+      'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "reviewerRole", "expenseVersion", "decision", "remarks") VALUES ($1, $2, $3, $4, \'MANAGER\', 1, \'APPROVED\', \'Looks good\')',
       [randomUUID(), organizationA, expenseId, managerA],
     );
+    const reviewId = randomUUID();
+    await database.query(
+      'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "reviewerRole", "expenseVersion", "decision", "remarks") VALUES ($1, $2, $3, $4, \'MANAGER\', 2, \'APPROVED\', \'Final decision\')',
+      [reviewId, organizationA, expenseId, managerA],
+    );
+    await database.query("SAVEPOINT review_is_immutable");
+    await assert.rejects(database.query('UPDATE "ExpenseReview" SET "remarks" = \'Overwritten\' WHERE "id" = $1', [reviewId]), "review decisions are append-only");
+    await database.query("ROLLBACK TO SAVEPOINT review_is_immutable");
     await database.query("SAVEPOINT unique_review_per_version");
     await assert.rejects(
       database.query(
-        'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "expenseVersion", "decision", "remarks") VALUES ($1, $2, $3, $4, 1, \'APPROVED\', \'Duplicate\')',
+        'INSERT INTO "ExpenseReview" ("id", "organizationId", "expenseId", "reviewerId", "reviewerRole", "expenseVersion", "decision", "remarks") VALUES ($1, $2, $3, $4, \'MANAGER\', 1, \'APPROVED\', \'Duplicate\')',
         [randomUUID(), organizationA, expenseId, managerA],
       ),
       "a second review for the same expense version must be rejected",
@@ -120,6 +144,16 @@ test("migration enforces tenant-consistent relationships and append-only audit",
       "cross-organization notification recipients must be rejected",
     );
     await database.query("ROLLBACK TO SAVEPOINT cross_tenant_notification");
+
+    await database.query("SAVEPOINT cross_tenant_session");
+    await assert.rejects(
+      database.query(
+        'INSERT INTO "Session" ("id", "organizationId", "userId", "refreshTokenHash", "csrfTokenHash", "expiresAt") VALUES ($1, $2, $3, $4, $5, now() + interval \'1 day\')',
+        [randomUUID(), organizationA, employeeB, "1".repeat(64), "2".repeat(64)],
+      ),
+      "session user must belong to the session organization",
+    );
+    await database.query("ROLLBACK TO SAVEPOINT cross_tenant_session");
 
     const auditId = randomUUID();
     await database.query(

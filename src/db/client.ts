@@ -20,9 +20,6 @@ export function getPrismaClient(): PrismaClient {
     adapter: new PrismaPg({ connectionString }),
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.spendPivotPrisma = client;
-  }
-
+  globalForPrisma.spendPivotPrisma = client;
   return client;
 }
