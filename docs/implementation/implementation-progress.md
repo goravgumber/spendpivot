@@ -22,6 +22,6 @@
 
 - The user should verify the seeded workflows in the browser and run the test suite when ready.
 - No live Railway deployment or receipt upload has been performed; private Storage credentials/bucket and Railway configuration must be reviewed before release.
-- The PR for the hardening and demo-seed follow-up is being prepared from the merged MVP baseline.
+- The hardening and demo-seed follow-up is in draft PR [#6](https://github.com/goravgumber/spendpivot/pull/6) from the merged MVP baseline.
 - Vite reports a large JavaScript bundle warning; code splitting remains a performance follow-up.
 - Protect `main` and require CI checks through GitHub settings; repository plan restrictions previously prevented branch-protection setup from this workspace.
